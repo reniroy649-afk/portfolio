@@ -1,230 +1,335 @@
 /* ==========================================================================
-   RENI ROY - PORTFOLIO INTERACTIVE LOGIC
+   RENI ROY — PORTFOLIO INTERACTIONS
    ========================================================================== */
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Initialize Custom Cursor Follower
-    initCustomCursor();
-
-    // 2. Initialize Hero Dynamic Typewriter
-    initTypewriter();
-
-    // 3. Initialize Navbar Scroll Listener & Mobile Menu
     initNavigation();
+    initScrollSpy();
 
-    // 4. Render & Filter Portfolio Cards
-    renderPortfolioCards('all');
-    initPortfolioFilters();
+    if (typeof projectsData !== 'undefined') {
+        renderPortfolioCards('all');
+        initPortfolioFilters();
+        initModalController();
+        checkUrlParams();
+    }
 
-    // 5. Initialize Case Study Modal Controller
-    initModalController();
-
-    // 6. Initialize Skills Tabs & Matrix
-    initSkillsTabs();
-
-    // 7. Initialize Scroll Reveal Observer
+    initSkillsFilter();
     initScrollReveal();
-
-    // 8. Initialize Contact Form & Scroll Top
-    initContactAndFooter();
-
-    // 9. Initialize Lightbox Image Viewer
+    initContactForm();
+    initScrollTop();
     initImageViewer();
-
-    // 10. Check URL params for direct project deep-linking
-    checkUrlParams();
 });
 
-/* Custom Cursor Follower */
-function initCustomCursor() {
-    const cursorDot = document.querySelector('.cursor-dot');
-    const cursorCircle = document.querySelector('.cursor-circle');
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (!cursorDot || !cursorCircle) return;
-
-    let mouseX = 0, mouseY = 0;
-    let circleX = 0, circleY = 0;
-
-    window.addEventListener('mousemove', (e) => {
-        mouseX = e.clientX;
-        mouseY = e.clientY;
-        cursorDot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
-    });
-
-    function animateCircle() {
-        circleX += (mouseX - circleX) * 0.15;
-        circleY += (mouseY - circleY) * 0.15;
-        cursorCircle.style.transform = `translate3d(${circleX}px, ${circleY}px, 0)`;
-        requestAnimationFrame(animateCircle);
-    }
-    animateCircle();
-
-    // Hover effect on interactive elements
-    const hoverTargets = document.querySelectorAll('a, button, .portfolio-card, .glass-card, .filter-btn');
-    hoverTargets.forEach(target => {
-        target.addEventListener('mouseenter', () => document.body.classList.add('hovering-link'));
-        target.addEventListener('mouseleave', () => document.body.classList.remove('hovering-link'));
-    });
+/* Small helper: escape text before inserting into HTML strings */
+function esc(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
 }
 
-/* Typewriter Effect */
-function initTypewriter() {
-    const typingElement = document.querySelector('.typing-text');
-    if (!typingElement) return;
-
-    const phrases = [
-        'UI/UX & Interactive Interfaces',
-        'Motion Graphics & Graphic Design',
-        'Visual Design & Brand Storytelling'
-    ];
-
-    let phraseIndex = 0;
-    let charIndex = 0;
-    let isDeleting = false;
-    let typeSpeed = 90;
-
-    function type() {
-        const currentPhrase = phrases[phraseIndex];
-
-        if (isDeleting) {
-            typingElement.textContent = currentPhrase.substring(0, charIndex - 1);
-            charIndex--;
-            typeSpeed = 45;
-        } else {
-            typingElement.textContent = currentPhrase.substring(0, charIndex + 1);
-            charIndex++;
-            typeSpeed = 90;
-        }
-
-        if (!isDeleting && charIndex === currentPhrase.length) {
-            isDeleting = true;
-            typeSpeed = 2200; // Pause at full phrase
-        } else if (isDeleting && charIndex === 0) {
-            isDeleting = false;
-            phraseIndex = (phraseIndex + 1) % phrases.length;
-            typeSpeed = 400; // Pause before typing new phrase
-        }
-
-        setTimeout(type, typeSpeed);
-    }
-
-    setTimeout(type, 800);
-}
-
-/* Navigation & Mobile Drawer */
+/* --------------------------------------------------------------------------
+   Navigation & mobile drawer
+   -------------------------------------------------------------------------- */
 function initNavigation() {
     const navbar = document.querySelector('.navbar');
-    const mobileMenuBtn = document.querySelector('.mobile-menu-btn');
-    const closeMenuBtn = document.querySelector('.close-menu-btn');
+    const openBtn = document.querySelector('.mobile-menu-btn');
+    const closeBtn = document.querySelector('.close-menu-btn');
     const mobileMenu = document.querySelector('.mobile-menu');
-    const mobileLinks = document.querySelectorAll('.mobile-nav-link');
 
-    window.addEventListener('scroll', () => {
-        if (window.scrollY > 50) {
-            navbar.classList.add('scrolled');
-        } else {
-            navbar.classList.remove('scrolled');
-        }
-    });
+    if (navbar) {
+        const onScroll = () => navbar.classList.toggle('scrolled', window.scrollY > 20);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+    }
 
-    const toggleMobileMenu = () => {
-        mobileMenu.classList.toggle('open');
-        document.body.style.overflow = mobileMenu.classList.contains('open') ? 'hidden' : '';
+    if (!mobileMenu) return;
+
+    const setOpen = (open) => {
+        mobileMenu.classList.toggle('open', open);
+        document.body.style.overflow = open ? 'hidden' : '';
+        if (openBtn) openBtn.setAttribute('aria-expanded', String(open));
     };
 
-    if (mobileMenuBtn) mobileMenuBtn.addEventListener('click', toggleMobileMenu);
-    if (closeMenuBtn) closeMenuBtn.addEventListener('click', toggleMobileMenu);
-    mobileLinks.forEach(link => link.addEventListener('click', toggleMobileMenu));
+    if (openBtn) openBtn.addEventListener('click', () => setOpen(true));
+    if (closeBtn) closeBtn.addEventListener('click', () => setOpen(false));
+    mobileMenu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setOpen(false)));
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && mobileMenu.classList.contains('open')) setOpen(false);
+    });
 }
 
-/* Portfolio Render & Filter */
-/* Portfolio Render & Filter */
+/* Highlights the nav link of the section currently in view */
+function initScrollSpy() {
+    const links = document.querySelectorAll('.nav-link[href^="#"], .mobile-nav-link[href^="#"]');
+    if (!links.length || !('IntersectionObserver' in window)) return;
+
+    const ids = [...new Set([...links].map(l => l.getAttribute('href').slice(1)))];
+    const sections = ids.map(id => document.getElementById(id)).filter(Boolean);
+
+    const setActive = (id) => {
+        links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === `#${id}`));
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) setActive(entry.target.id);
+        });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+
+    sections.forEach(s => observer.observe(s));
+
+    // Clear the highlight while the hero is in view
+    const hero = document.getElementById('top');
+    if (hero) {
+        new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) setActive(null);
+        }, { rootMargin: '-45% 0px -50% 0px' }).observe(hero);
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Portfolio cards & filtering
+   -------------------------------------------------------------------------- */
+function getVideoId(visual) {
+    if (visual.videoId) return visual.videoId;
+    if (!visual.video) return '';
+    return visual.video.split('/').pop().split('?')[0];
+}
+
+function isMotionProject(project) {
+    return project.category === 'motion' || project.isMotionShowcase;
+}
+
+function cardLayout(index, total) {
+    // Pattern: wide, two cards, wide (reversed), two cards ...
+    if (total === 1) return { featured: true, reversed: false };
+    const featured = index % 3 === 0 && !(index === total - 1 && total % 3 === 2);
+    return { featured, reversed: featured && (index / 3) % 2 === 1 };
+}
+
+/* Secondary badge, hidden when it just repeats the category */
+function badgeChip(project) {
+    if (!project.badge || project.categoryName.toLowerCase().includes(project.badge.toLowerCase())) return '';
+    return `<span class="chip chip-muted">${esc(project.badge)}</span>`;
+}
+
 function renderPortfolioCards(filter = 'all') {
     const grid = document.querySelector('.portfolio-grid');
-    if (!grid || typeof projectsData === 'undefined') return;
+    if (!grid) return;
 
-    grid.innerHTML = '';
-
-    const filteredProjects = filter === 'all'
+    const projects = filter === 'all'
         ? projectsData
         : projectsData.filter(p => p.category === filter);
 
-    filteredProjects.forEach((project) => {
-        const card = document.createElement('article');
-        const isMotion = project.category === 'motion' || project.isMotionShowcase;
-        card.className = `portfolio-card glass-card reveal active ${isMotion ? 'motion-featured-card' : ''}`;
-        card.setAttribute('data-id', project.id);
+    grid.innerHTML = '';
 
-        const motionIndicator = isMotion
-            ? ``
+    projects.forEach((project, index) => {
+        const motion = isMotionProject(project);
+        const { featured, reversed } = cardLayout(index, projects.length);
+
+        const badge = badgeChip(project);
+
+        const count = motion && project.visuals
+            ? `${project.visuals.length} reels`
+            : project.sections
+                ? `${project.sections.reduce((n, s) => n + s.items.length, 0)} pieces`
+                : project.visuals && project.visuals.length > 1
+                    ? `${project.visuals.length} screens`
+                    : '';
+
+        const highlights = featured && project.features && project.features.length
+            ? `<div class="work-highlight">
+                   <div class="work-highlight-label">Highlights</div>
+                   <ul>${project.features.slice(0, 2).map(f => `<li><i class="ph ph-check-circle"></i>${esc(f)}</li>`).join('')}</ul>
+               </div>`
             : '';
 
+        const card = document.createElement('article');
+        card.className = `work-card${featured ? ' is-featured' : ''}${reversed ? ' is-reversed' : ''}`;
+        card.style.setProperty('--i', index);
+        card.dataset.id = project.id;
+        card.tabIndex = 0;
+        card.setAttribute('role', 'button');
+        card.setAttribute('aria-label', `Open project: ${project.title}`);
+
         card.innerHTML = `
-            <div class="card-media">
-                <img src="${project.image}" alt="${project.title}" loading="lazy">
-                ${motionIndicator}
-                <div class="card-overlay">
-                    <span class="view-case-study-btn">
-                        <i class="ph ${isMotion ? 'ph-play' : 'ph-eye'}"></i> ${isMotion ? 'View Project' : 'View Project'}
-                    </span>
+            <div class="work-media">
+                <div class="work-media-inner">
+                    <img src="${esc(project.image)}" alt="${esc(project.title)}" loading="lazy">
                 </div>
             </div>
-            <div class="card-info">
-                <div class="card-meta">
-                    <span class="card-category-tag">${project.categoryName}</span>
-                    <span class="card-badge-pill">${project.badge}</span>
+            <div class="work-body">
+                <div class="work-meta">
+                    <span class="chip">${esc(project.categoryName)}</span>
+                    ${badge}
                 </div>
-                <h3 class="card-title">${project.title}</h3>
-                <p class="card-desc">${project.shortDesc}</p>
-                <div class="card-tools">
-                    ${project.tools.slice(0, 3).map(tool => `<span class="mini-tool-tag">${tool}</span>`).join('')}
-                    ${project.tools.length > 3 ? `<span class="mini-tool-tag">+${project.tools.length - 3}</span>` : ''}
+                <h3 class="work-title">${esc(project.title)}</h3>
+                <p class="work-desc">${esc(project.shortDesc)}</p>
+                ${highlights}
+                <div class="tag-row">
+                    ${project.tools.map(tool => `<span class="tag">${esc(tool)}</span>`).join('')}
+                </div>
+                <div class="work-footer">
+                    <span class="link-arrow">${motion ? 'Watch reels' : 'View project'} <i class="ph ph-arrow-up-right"></i></span>
+                    ${count ? `<span class="work-count">${count}</span>` : ''}
                 </div>
             </div>
         `;
 
-        card.addEventListener('click', () => openProjectModal(project.id));
+        const open = () => openProjectModal(project.id, card);
+        card.addEventListener('click', open);
+        card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                open();
+            }
+        });
+
         grid.appendChild(card);
     });
 }
 
 function initPortfolioFilters() {
-    const filterBtns = document.querySelectorAll('.filter-btn');
-    filterBtns.forEach(btn => {
+    const grid = document.querySelector('.portfolio-grid');
+    const buttons = document.querySelectorAll('.filter-btn[data-filter]');
+
+    buttons.forEach(btn => {
         btn.addEventListener('click', () => {
-            filterBtns.forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            const filterValue = btn.getAttribute('data-filter');
-            renderPortfolioCards(filterValue);
+            if (btn.classList.contains('active')) return;
+            buttons.forEach(b => {
+                b.classList.toggle('active', b === btn);
+                b.setAttribute('aria-selected', String(b === btn));
+            });
+
+            const filter = btn.dataset.filter;
+            if (prefersReducedMotion || !grid) {
+                renderPortfolioCards(filter);
+                return;
+            }
+            grid.classList.add('is-switching');
+            setTimeout(() => {
+                renderPortfolioCards(filter);
+                grid.classList.remove('is-switching');
+            }, 180);
         });
     });
 }
 
-/* Case Study Modal Controller */
+/* --------------------------------------------------------------------------
+   Project modal
+   -------------------------------------------------------------------------- */
+let lastFocusedCard = null;
+
 function initModalController() {
     const overlay = document.getElementById('projectModal');
     const closeBtn = document.querySelector('.modal-close-btn');
-
     if (!overlay) return;
 
-    if (closeBtn) {
-        closeBtn.addEventListener('click', closeProjectModal);
-    }
-
+    if (closeBtn) closeBtn.addEventListener('click', closeProjectModal);
     overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) {
-            closeProjectModal();
-        }
+        if (e.target === overlay) closeProjectModal();
     });
-
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && overlay.classList.contains('active')) {
+        const viewerOpen = document.getElementById('image-viewer')?.classList.contains('active');
+        if (e.key === 'Escape' && overlay.classList.contains('active') && !viewerOpen) {
             closeProjectModal();
         }
     });
 }
 
-function openProjectModal(projectId) {
+function buildMotionTheater(project) {
+    const first = project.visuals[0];
+    const firstId = getVideoId(first);
+
+    return `
+        <div class="motion-theater-container">
+            <div class="motion-player-wrapper">
+                <iframe id="activeMotionPlayer"
+                        src="https://www.youtube.com/embed/${esc(firstId)}?autoplay=1&rel=0"
+                        title="${esc(first.title)}"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowfullscreen></iframe>
+            </div>
+
+            <div class="active-video-details">
+                <div class="active-video-info">
+                    <div class="active-video-badge-row">
+                        <span class="chip" id="activeVideoBadge">${esc(first.badge || 'Featured Reel')}</span>
+                        <span class="chip chip-muted" id="activeVideoTag">${esc(first.tag || 'Motion Graphics')}</span>
+                    </div>
+                    <h3 class="active-video-title" id="activeVideoTitle">${esc(first.title)}</h3>
+                    <p class="active-video-desc" id="activeVideoDesc">${esc(first.desc || '')}</p>
+                    <div class="active-video-tools" id="activeVideoTools">
+                        ${(first.tools || ['After Effects', 'Premiere Pro']).map(t => `<span class="tag">${esc(t)}</span>`).join('')}
+                    </div>
+                </div>
+                <a id="activeVideoYoutubeLink" href="https://www.youtube.com/watch?v=${esc(firstId)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">
+                    <i class="ph ph-youtube-logo"></i> Watch on YouTube
+                </a>
+            </div>
+
+            <div class="motion-playlist-header">
+                <h4><i class="ph ph-film-strip"></i> Select Motion Reel (${project.visuals.length} Videos)</h4>
+                <span class="playlist-tip">Click any reel below to play instantly</span>
+            </div>
+
+            <div class="motion-playlist-grid">
+                ${project.visuals.map((v, idx) => `
+                    <button class="playlist-card${idx === 0 ? ' active' : ''}" data-video-id="${esc(getVideoId(v))}" data-index="${idx}" aria-label="Play ${esc(v.title)}">
+                        <div class="playlist-card-badge">
+                            <span class="reel-number">${String(idx + 1).padStart(2, '0')}</span>
+                            <span class="reel-tag">${esc(v.badge || 'Reel')}</span>
+                        </div>
+                        <div class="playlist-card-content">
+                            <h5 class="playlist-card-title">${esc(v.title)}</h5>
+                            <p class="playlist-card-desc">${esc(v.tag || '')}</p>
+                        </div>
+                        <span class="playlist-play-icon"><i class="ph-fill ph-play"></i></span>
+                    </button>
+                `).join('')}
+            </div>
+        </div>
+    `;
+}
+
+function buildSections(project) {
+    return `
+        <div class="project-sections-container">
+            ${project.sections.map(sec => `
+                <div class="project-details">
+                    <div class="project-details-header">
+                        <h3>${esc(sec.title)}</h3>
+                        <span class="gallery-count-pill">${sec.items.length} ${sec.items.length === 1 ? 'Design' : 'Designs'}</span>
+                    </div>
+                    <div class="${esc(sec.layout || 'grid-gallery')}">
+                        ${sec.items.map(item => `
+                            <img src="${esc(item.img)}" alt="${esc(item.alt || item.title || 'Graphic Design')}" data-title="${esc(item.title || sec.title)}" loading="lazy" />
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('')}
+        </div>
+    `;
+}
+
+function buildGallery(project) {
+    return `
+        <div class="modal-gallery-grid">
+            ${project.visuals.map(v => `
+                <figure class="modal-gallery-item">
+                    <img src="${esc(v.img)}" alt="${esc(v.title || project.title)}" data-title="${esc(v.title || project.title)}" loading="lazy">
+                    ${v.title ? `<figcaption class="gallery-caption">${esc(v.title)}</figcaption>` : ''}
+                </figure>
+            `).join('')}
+        </div>
+    `;
+}
+
+function openProjectModal(projectId, triggerEl) {
     const project = projectsData.find(p => p.id === projectId || (p.aliases && p.aliases.includes(projectId)));
     if (!project) return;
 
@@ -232,216 +337,126 @@ function openProjectModal(projectId) {
     const modalBody = document.getElementById('modalContent');
     if (!overlay || !modalBody) return;
 
+    lastFocusedCard = triggerEl || null;
+
     const hasVideos = project.visuals && project.visuals.some(v => v.videoId || v.videoUrl || v.video);
     let mediaHTML = '';
 
     if (hasVideos) {
-        const initialVideo = project.visuals[0];
-        const initialVideoId = initialVideo.videoId || (initialVideo.video ? initialVideo.video.split('/').pop().split('?')[0] : '5KSvGKIOR2A');
-        const initialVideoUrl = `https://www.youtube.com/embed/${initialVideoId}?autoplay=1&rel=0`;
-
-        mediaHTML = `
-            <div class="motion-theater-container">
-                <!-- Main Theater Player Screen -->
-                <div class="motion-player-wrapper">
-                    <div class="player-glow-accent"></div>
-                    <iframe id="activeMotionPlayer" 
-                            src="${initialVideoUrl}" 
-                            title="${initialVideo.title}" 
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-                            allowfullscreen>
-                    </iframe>
-                </div>
-
-                <!-- Active Video Details Bar -->
-                <div class="active-video-details glass-card" id="activeVideoDetails">
-                    <div class="active-video-info">
-                        <div class="active-video-badge-row">
-                            <span class="video-badge-pill" id="activeVideoBadge">${initialVideo.badge || 'Featured Reel'}</span>
-                            <span class="video-tag-pill" id="activeVideoTag">${initialVideo.tag || 'Motion Graphics'}</span>
-                        </div>
-                        <h3 class="active-video-title" id="activeVideoTitle">${initialVideo.title}</h3>
-                        <p class="active-video-desc" id="activeVideoDesc">${initialVideo.desc || ''}</p>
-                        <div class="active-video-tools" id="activeVideoTools">
-                            ${(initialVideo.tools || ['After Effects', 'Premiere Pro']).map(t => `<span class="mini-tool-tag">${t}</span>`).join('')}
-                        </div>
-                    </div>
-                    <a id="activeVideoYoutubeLink" href="https://www.youtube.com/watch?v=${initialVideoId}" target="_blank" class="btn btn-outline btn-watch-yt" aria-label="Watch on YouTube">
-                        <i class="ph ph-youtube-logo"></i> Watch on YouTube
-                    </a>
-                </div>
-
-                <!-- Interactive Playlist / Reel Selector -->
-                <div class="motion-playlist-header">
-                    <h4><i class="ph ph-film-strip"></i> Select Motion Reel (${project.visuals.length} Videos)</h4>
-                    <span class="playlist-tip">Click any reel below to play instantly</span>
-                </div>
-
-                <div class="motion-playlist-grid">
-                    ${project.visuals.map((v, idx) => {
-            const vidId = v.videoId || (v.video ? v.video.split('/').pop().split('?')[0] : '');
-            const isActive = idx === 0 ? 'active' : '';
-            return `
-                            <button class="playlist-card glass-card ${isActive}" data-video-id="${vidId}" data-index="${idx}" aria-label="Play ${v.title}">
-                                <div class="playlist-card-badge">
-                                    <span class="reel-number">0${idx + 1}</span>
-                                    <span class="reel-tag">${v.badge || 'Reel'}</span>
-                                </div>
-                                <div class="playlist-card-content">
-                                    <h5 class="playlist-card-title">${v.title}</h5>
-                                    <p class="playlist-card-desc">${v.tag || ''}</p>
-                                </div>
-                                <div class="playlist-play-icon">
-                                    <i class="ph-fill ph-play"></i>
-                                </div>
-                            </button>
-                        `;
-        }).join('')}
-                </div>
-            </div>
-        `;
-    } else if (project.sections && project.sections.length > 0) {
-        mediaHTML = `
-            <div class="project-sections-container">
-                ${project.sections.map(sec => `
-                    <div class="project-details">
-                        <div class="project-details-header">
-                            <h3>${sec.title}</h3>
-                            <span class="gallery-count-pill">${sec.items.length} ${sec.items.length === 1 ? 'Design' : 'Designs'}</span>
-                        </div>
-                        <div class="${sec.layout || 'grid-gallery'}">
-                            ${sec.items.map(item => `
-                                <img src="${item.img}" alt="${item.alt || item.title || 'Graphic Design'}" data-title="${item.title || sec.title}" loading="lazy" />
-                            `).join('')}
-                        </div>
-                    </div>
-                `).join('')}
-            </div>
-        `;
+        mediaHTML = buildMotionTheater(project);
+    } else if (project.sections && project.sections.length) {
+        mediaHTML = buildSections(project);
     } else if (project.youtubeId) {
         mediaHTML = `
             <div class="modal-media-wrapper">
-                <iframe src="https://www.youtube.com/embed/${project.youtubeId}?autoplay=1&rel=0" 
-                        title="${project.title}" 
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                <iframe src="https://www.youtube.com/embed/${esc(project.youtubeId)}?autoplay=1&rel=0"
+                        title="${esc(project.title)}"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowfullscreen></iframe>
-            </div>
-        `;
-    } else if (project.visuals && project.visuals.length > 0) {
-        mediaHTML = `
-            <div class="modal-gallery-grid">
-                ${project.visuals.map(v => `
-                    <div class="modal-gallery-item glass-card">
-                        <img src="${v.img}" alt="${v.title || project.title}" data-title="${v.title || project.title}" loading="lazy">
-                        ${v.title ? `<div class="gallery-caption">${v.title}</div>` : ''}
-                    </div>
-                `).join('')}
-            </div>
-        `;
+            </div>`;
+    } else if (project.visuals && project.visuals.length) {
+        mediaHTML = buildGallery(project);
     }
 
-    let pipelineHTML = '';
-    if (project.pipeline && project.pipeline.length > 0) {
-        pipelineHTML = `
-            <div class="modal-pipeline-section">
-                <h4 class="pipeline-section-title"><i class="ph ph-git-commit"></i> Motion Production Pipeline</h4>
-                <div class="pipeline-grid">
-                    ${project.pipeline.map(step => `
-                        <div class="pipeline-step-card glass-card">
-                            <div class="pipeline-step-header">
-                                <span class="pipeline-step-num">${step.step}</span>
-                                <h5 class="pipeline-step-title">${step.title}</h5>
-                            </div>
-                            <p class="pipeline-step-desc">${step.desc}</p>
-                        </div>
-                    `).join('')}
-                </div>
-            </div>
-        `;
-    }
+    const pipelineHTML = project.pipeline && project.pipeline.length
+        ? `<div class="modal-pipeline-section">
+               <h4 class="modal-section-title">Motion Production Pipeline</h4>
+               <div class="pipeline-grid">
+                   ${project.pipeline.map(step => `
+                       <div class="pipeline-step-card card">
+                           <div class="pipeline-step-header">
+                               <span class="pipeline-step-num">${esc(step.step)}</span>
+                               <h5 class="pipeline-step-title">${esc(step.title)}</h5>
+                           </div>
+                           <p class="pipeline-step-desc">${esc(step.desc)}</p>
+                       </div>`).join('')}
+               </div>
+           </div>`
+        : '';
 
     modalBody.innerHTML = `
         <div class="modal-header-meta">
-            <span class="modal-category">${project.categoryName} • ${project.badge}</span>
-            <h2 class="modal-title">${project.title}</h2>
-            <p class="modal-subtitle">${project.subtitle}</p>
+            <div class="work-meta">
+                <span class="chip">${esc(project.categoryName)}</span>
+                ${badgeChip(project)}
+            </div>
+            <h2 class="modal-title" id="modalTitle">${esc(project.title)}</h2>
+            <p class="modal-subtitle">${esc(project.subtitle)}</p>
         </div>
 
         ${mediaHTML}
 
         <div class="modal-body-content">
             <div class="modal-desc-col">
-                <h3 style="font-size: 1.3rem; margin-bottom: 12px; color: var(--primary-cyan);">Project Overview</h3>
-                <p style="font-size: 1rem; line-height: 1.7; color: var(--text-muted); margin-bottom: 24px;">${project.fullDesc}</p>
-                
+                <h3 class="modal-section-title">Project Overview</h3>
+                <p class="modal-overview">${esc(project.fullDesc)}</p>
                 ${pipelineHTML}
-
-                <h4 style="font-size: 1.15rem; margin-top: 30px; margin-bottom: 14px; color: #ffffff;">Key Highlights & Deliverables</h4>
+                <h4 class="modal-section-title">Key Highlights & Deliverables</h4>
                 <ul class="modal-features-list">
-                    ${project.features.map(f => `<li><i class="ph ph-check-circle"></i> ${f}</li>`).join('')}
+                    ${project.features.map(f => `<li><i class="ph ph-check-circle"></i> ${esc(f)}</li>`).join('')}
                 </ul>
             </div>
 
-            <div class="modal-specs-card glass-card">
+            <aside class="modal-specs-card">
                 <div class="spec-group">
                     <div class="spec-label">Domain Category</div>
-                    <div class="spec-value">${project.categoryName}</div>
+                    <div class="spec-value">${esc(project.categoryName)}</div>
                 </div>
-                <div class="spec-group" style="margin-top: 20px;">
+                <div class="spec-group">
                     <div class="spec-label">Tools & Software</div>
-                    <div class="card-tools" style="margin-top: 8px;">
-                        ${project.tools.map(t => `<span class="tag-chip" style="background: rgba(0, 242, 254, 0.1); border-color: rgba(0, 242, 254, 0.3); color: var(--primary-cyan); font-weight: 600;">${t}</span>`).join('')}
+                    <div class="tag-row">
+                        ${project.tools.map(t => `<span class="tag">${esc(t)}</span>`).join('')}
                     </div>
                 </div>
-                <div class="spec-group" style="margin-top: 20px;">
+                <div class="spec-group">
                     <div class="spec-label">Experience Context</div>
                     <div class="spec-value">Kyurius Tech Studios</div>
                 </div>
-                <div class="spec-group" style="margin-top: 20px;">
-                    <div class="spec-label"></div>
-                    <div class="spec-value"></div>
-                </div>
-            </div>
+            </aside>
         </div>
     `;
+    overlay.setAttribute('aria-labelledby', 'modalTitle');
 
-    // Attach interactive video playlist switching if multi-video
-    if (hasVideos) {
-        const playlistCards = modalBody.querySelectorAll('.playlist-card');
-        const iframePlayer = modalBody.querySelector('#activeMotionPlayer');
-        const videoTitleEl = modalBody.querySelector('#activeVideoTitle');
-        const videoBadgeEl = modalBody.querySelector('#activeVideoBadge');
-        const videoTagEl = modalBody.querySelector('#activeVideoTag');
-        const videoDescEl = modalBody.querySelector('#activeVideoDesc');
-        const videoToolsEl = modalBody.querySelector('#activeVideoTools');
-        const ytLinkEl = modalBody.querySelector('#activeVideoYoutubeLink');
-
-        playlistCards.forEach(card => {
-            card.addEventListener('click', () => {
-                playlistCards.forEach(c => c.classList.remove('active'));
-                card.classList.add('active');
-
-                const index = parseInt(card.getAttribute('data-index'), 10);
-                const videoData = project.visuals[index];
-                const vidId = card.getAttribute('data-video-id');
-
-                if (iframePlayer) {
-                    iframePlayer.src = `https://www.youtube.com/embed/${vidId}?autoplay=1&rel=0`;
-                }
-                if (videoTitleEl) videoTitleEl.textContent = videoData.title;
-                if (videoBadgeEl) videoBadgeEl.textContent = videoData.badge || 'Reel';
-                if (videoTagEl) videoTagEl.textContent = videoData.tag || 'Motion Graphics';
-                if (videoDescEl) videoDescEl.textContent = videoData.desc || '';
-                if (ytLinkEl) ytLinkEl.href = `https://www.youtube.com/watch?v=${vidId}`;
-                if (videoToolsEl && videoData.tools) {
-                    videoToolsEl.innerHTML = videoData.tools.map(t => `<span class="mini-tool-tag">${t}</span>`).join('');
-                }
-            });
-        });
-    }
+    if (hasVideos) bindPlaylist(project, modalBody);
 
     overlay.classList.add('active');
+    overlay.scrollTop = 0;
     document.body.style.overflow = 'hidden';
+    const closeBtn = overlay.querySelector('.modal-close-btn');
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+}
+
+function bindPlaylist(project, root) {
+    const cards = root.querySelectorAll('.playlist-card');
+    const player = root.querySelector('#activeMotionPlayer');
+    const titleEl = root.querySelector('#activeVideoTitle');
+    const badgeEl = root.querySelector('#activeVideoBadge');
+    const tagEl = root.querySelector('#activeVideoTag');
+    const descEl = root.querySelector('#activeVideoDesc');
+    const toolsEl = root.querySelector('#activeVideoTools');
+    const ytLink = root.querySelector('#activeVideoYoutubeLink');
+
+    cards.forEach(card => {
+        card.addEventListener('click', () => {
+            cards.forEach(c => c.classList.toggle('active', c === card));
+
+            const data = project.visuals[parseInt(card.dataset.index, 10)];
+            const vidId = card.dataset.videoId;
+
+            if (player) {
+                player.src = `https://www.youtube.com/embed/${vidId}?autoplay=1&rel=0`;
+                player.title = data.title;
+            }
+            if (titleEl) titleEl.textContent = data.title;
+            if (badgeEl) badgeEl.textContent = data.badge || 'Reel';
+            if (tagEl) tagEl.textContent = data.tag || 'Motion Graphics';
+            if (descEl) descEl.textContent = data.desc || '';
+            if (ytLink) ytLink.href = `https://www.youtube.com/watch?v=${vidId}`;
+            if (toolsEl && data.tools) {
+                toolsEl.innerHTML = data.tools.map(t => `<span class="tag">${esc(t)}</span>`).join('');
+            }
+        });
+    });
 }
 
 function closeProjectModal() {
@@ -449,154 +464,151 @@ function closeProjectModal() {
     if (!overlay) return;
     overlay.classList.remove('active');
     document.body.style.overflow = '';
-    // Stop playing embedded videos when closing
+
+    // Clear content after the fade so embedded videos stop playing
     const modalBody = document.getElementById('modalContent');
-    if (modalBody) {
-        modalBody.innerHTML = '';
-    }
+    setTimeout(() => {
+        if (modalBody && !overlay.classList.contains('active')) modalBody.innerHTML = '';
+    }, 300);
+
+    if (lastFocusedCard) lastFocusedCard.focus({ preventScroll: true });
 }
 
-/* Skills Matrix Interactive Switcher */
-function initSkillsTabs() {
-    const skillCards = document.querySelectorAll('.skill-category-card');
-    const skillContainers = document.querySelectorAll('.skills-group-content');
+function checkUrlParams() {
+    const params = new URLSearchParams(window.location.search);
+    const projectId = params.get('id') || params.get('project');
+    if (projectId) setTimeout(() => openProjectModal(projectId), 350);
+}
 
-    if (skillCards.length === 0) return;
+/* --------------------------------------------------------------------------
+   Skills filter
+   -------------------------------------------------------------------------- */
+function initSkillsFilter() {
+    const buttons = document.querySelectorAll('.skill-filter-btn');
+    const grid = document.querySelector('.skills-grid');
+    const groups = document.querySelectorAll('.skill-group');
+    if (!buttons.length || !grid) return;
 
-    skillCards.forEach(card => {
-        card.addEventListener('click', () => {
-            const groupTarget = card.getAttribute('data-skill-group');
-            skillCards.forEach(c => c.classList.remove('active'));
-            card.classList.add('active');
-
-            skillContainers.forEach(container => {
-                if (container.id === groupTarget || groupTarget === 'all-skills') {
-                    container.style.display = 'grid';
-                } else {
-                    container.style.display = 'none';
-                }
+    buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = btn.dataset.skillGroup;
+            buttons.forEach(b => {
+                b.classList.toggle('active', b === btn);
+                b.setAttribute('aria-selected', String(b === btn));
+            });
+            grid.classList.toggle('is-filtered', target !== 'all');
+            groups.forEach(g => {
+                g.hidden = target !== 'all' && g.dataset.group !== target;
             });
         });
     });
 }
 
-/* Intersection Observer Scroll Reveal */
+/* --------------------------------------------------------------------------
+   Scroll reveal
+   -------------------------------------------------------------------------- */
 function initScrollReveal() {
-    const revealElements = document.querySelectorAll('.reveal');
-    const observerOptions = {
-        threshold: 0.12,
-        rootMargin: '0px 0px -40px 0px'
-    };
+    const elements = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window) || prefersReducedMotion) {
+        elements.forEach(el => el.classList.add('active'));
+        return;
+    }
 
-    const revealObserver = new IntersectionObserver((entries, observer) => {
+    const observer = new IntersectionObserver((entries, obs) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
                 entry.target.classList.add('active');
-                observer.unobserve(entry.target);
+                obs.unobserve(entry.target);
             }
         });
-    }, observerOptions);
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
 
-    revealElements.forEach(el => revealObserver.observe(el));
+    elements.forEach(el => observer.observe(el));
 }
 
-/* Contact Form & Scroll Top Button */
-function initContactAndFooter() {
-    const contactForm = document.getElementById('contactForm');
-    if (contactForm) {
-        contactForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const submitBtn = contactForm.querySelector('button[type="submit"]');
-            const originalText = submitBtn.innerHTML;
+/* --------------------------------------------------------------------------
+   Contact form — composes an email in the visitor's mail app
+   -------------------------------------------------------------------------- */
+function initContactForm() {
+    const form = document.getElementById('contactForm');
+    if (!form) return;
 
-            submitBtn.innerHTML = '<i class="ph ph-check-circle"></i> Message Sent!';
-            submitBtn.style.background = 'linear-gradient(135deg, #22c55e, #16a34a)';
-            contactForm.reset();
+    const note = document.getElementById('formNote');
+    const defaultNote = note ? note.textContent : '';
+    const RECIPIENT = 'reniroy649@gmail.com';
 
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        const name = form.formName.value.trim();
+        const email = form.formEmail.value.trim();
+        const subject = form.formSubject.value.trim();
+        const message = form.formMessage.value.trim();
+
+        const body = `${message}\n\n— ${name}\n${email}`;
+        window.location.href =
+            `mailto:${RECIPIENT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+        if (note) {
+            note.textContent = 'Your email app should open with the message ready. If it didn’t, email reniroy649@gmail.com directly.';
+            note.classList.add('is-success');
             setTimeout(() => {
-                submitBtn.innerHTML = originalText;
-                submitBtn.style.background = '';
-            }, 3500);
-        });
-    }
-
-    const scrollTopBtn = document.getElementById('scrollTop');
-    if (scrollTopBtn) {
-        scrollTopBtn.addEventListener('click', () => {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-    }
+                note.textContent = defaultNote;
+                note.classList.remove('is-success');
+            }, 8000);
+        }
+    });
 }
 
-/* Lightbox Image Viewer System */
+function initScrollTop() {
+    const btn = document.getElementById('scrollTop');
+    if (btn) btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' }));
+}
+
+/* --------------------------------------------------------------------------
+   Lightbox
+   -------------------------------------------------------------------------- */
 function initImageViewer() {
     const viewer = document.getElementById('image-viewer');
     const fullImage = document.getElementById('full-image');
-    const closeBtn = document.querySelector('#image-viewer .close');
-
+    const caption = document.getElementById('image-viewer-caption');
+    const closeBtn = viewer ? viewer.querySelector('.close') : null;
     if (!viewer || !fullImage) return;
 
-    // Delegated click handler on document for any .project-details img, .grid-gallery img, .grid-gallery2 img, .modal-gallery-item img
+    const selector = '.project-details img, .modal-gallery-item img';
+
     document.addEventListener('click', (e) => {
-        const target = e.target;
-        if (target.tagName === 'IMG' && (
-            target.closest('.project-details') ||
-            target.closest('.grid-gallery') ||
-            target.closest('.grid-gallery2') ||
-            target.closest('.character-gallery') ||
-            target.closest('.game-ui-gallery') ||
-            target.closest('.modal-gallery-item')
-        )) {
-            const src = target.getAttribute('src');
-            const title = target.getAttribute('data-title') || target.getAttribute('alt') || '';
-            fullImage.src = src;
+        const img = e.target.closest(selector);
+        if (!img) return;
 
-            const captionEl = document.getElementById('image-viewer-caption');
-            if (captionEl) {
-                captionEl.textContent = title && title !== 'Poster Design' ? title : '';
-            }
+        const title = img.dataset.title || img.alt || '';
+        fullImage.src = img.getAttribute('src');
+        fullImage.alt = title || 'Enlarged design preview';
+        if (caption) caption.textContent = title && title !== 'Poster Design' ? title : '';
 
-            viewer.classList.add('active');
-            viewer.style.display = 'block';
-            document.body.style.overflow = 'hidden';
-        }
+        viewer.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        if (closeBtn) closeBtn.focus({ preventScroll: true });
     });
 
     const closeViewer = () => {
         viewer.classList.remove('active');
-        viewer.style.display = 'none';
         const projectModal = document.getElementById('projectModal');
         if (!projectModal || !projectModal.classList.contains('active')) {
             document.body.style.overflow = '';
         }
     };
 
-    if (closeBtn) {
-        closeBtn.addEventListener('click', closeViewer);
-    }
-
+    if (closeBtn) closeBtn.addEventListener('click', closeViewer);
     viewer.addEventListener('click', (e) => {
-        if (e.target === viewer || e.target === closeBtn) {
-            closeViewer();
-        }
+        if (e.target === viewer) closeViewer();
     });
-
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && viewer.classList.contains('active')) {
-            closeViewer();
-            e.stopPropagation();
-        }
+        if (e.key === 'Escape' && viewer.classList.contains('active')) closeViewer();
     });
 }
-
-/* URL Parameter Deep-Linking */
-function checkUrlParams() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const projectId = urlParams.get('id') || urlParams.get('project');
-    if (projectId) {
-        setTimeout(() => {
-            openProjectModal(projectId);
-        }, 350);
-    }
-}
-

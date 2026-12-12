@@ -126,9 +126,9 @@ const projectsData = [
           { img: "assets/Graphic Design/Posters/Untitled-1 (4).jpg", title: "Creative Composition Poster II", alt: "Poster Design" },
           { img: "assets/Graphic Design/Posters/Untitled-1 (5).jpg", title: "Creative Composition Poster III", alt: "Poster Design" },
           { img: "assets/Graphic Design/Posters/Untitled-2.jpg", title: "Stylized Artwork Poster", alt: "Poster Design" },
-          { img: "assets/Graphic Design/Posters/WhatsApp Image 2022-04-11 at 3.34.46 AM.jpeg", title: "Promotional Creative Poster 1", alt: "Poster Design" },
-          { img: "assets/Graphic Design/Posters/WhatsApp Image 2022-04-11 at 3.36.38 AM.jpeg", title: "Promotional Creative Poster 2", alt: "Poster Design" },
-          { img: "assets/Graphic Design/Posters/WhatsApp Image 2022-04-11 at 3.37.33 AM.jpeg", title: "Promotional Creative Poster 3", alt: "Poster Design" }
+          { img: "assets/Graphic Design/Posters/poster.jpeg", title: "Promotional Creative Poster 1", alt: "Poster Design" },
+          { img: "assets/Graphic Design/Posters/poster design.jpeg", title: "Promotional Creative Poster 2", alt: "Poster Design" },
+          { img: "assets/Graphic Design/Posters/poster design work.jpeg", title: "Promotional Creative Poster 3", alt: "Poster Design" }
         ]
       },
       {
@@ -155,9 +155,9 @@ const projectsData = [
       { img: "assets/Graphic Design/Posters/Untitled-1 (4).jpg", title: "Creative Poster" },
       { img: "assets/Graphic Design/Posters/Untitled-1 (5).jpg", title: "Creative Poster" },
       { img: "assets/Graphic Design/Posters/Untitled-2.jpg", title: "Artistic Poster" },
-      { img: "assets/Graphic Design/Posters/WhatsApp Image 2022-04-11 at 3.34.46 AM.jpeg", title: "Event Campaign Poster 1" },
-      { img: "assets/Graphic Design/Posters/WhatsApp Image 2022-04-11 at 3.36.38 AM.jpeg", title: "Event Campaign Poster 2" },
-      { img: "assets/Graphic Design/Posters/WhatsApp Image 2022-04-11 at 3.37.33 AM.jpeg", title: "Event Campaign Poster 3" },
+      { img: "assets/Graphic Design/Posters/poster.jpeg", title: "Event Campaign Poster 1" },
+      { img: "assets/Graphic Design/Posters/poster design.jpeg", title: "Event Campaign Poster 2" },
+      { img: "assets/Graphic Design/Posters/poster design work.jpeg", title: "Event Campaign Poster 3" },
       { img: "assets/Graphic Design/Illustrations/double explosure color.jpg", title: "Double Exposure Color Manipulation" },
       { img: "assets/Graphic Design/Illustrations/forest PM.jpg", title: "Forest Photo Manipulation" }
     ],
@@ -221,7 +221,7 @@ const projectsData = [
     tools: ["Blender", "Maya", "Substance Painter", "Zbrush"],
     visuals: [
       {
-        img: "/assets/3D/3d_portfolio_collage.png",
+        img: "assets/3D/3d_portfolio_collage.png",
       },
     ],
     features: [
