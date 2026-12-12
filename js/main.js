@@ -15,7 +15,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     initSkillsFilter();
     initScrollReveal();
-    initContactForm();
     initScrollTop();
     initImageViewer();
 });
@@ -524,45 +523,6 @@ function initScrollReveal() {
     }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
 
     elements.forEach(el => observer.observe(el));
-}
-
-/* --------------------------------------------------------------------------
-   Contact form — composes an email in the visitor's mail app
-   -------------------------------------------------------------------------- */
-function initContactForm() {
-    const form = document.getElementById('contactForm');
-    if (!form) return;
-
-    const note = document.getElementById('formNote');
-    const defaultNote = note ? note.textContent : '';
-    const RECIPIENT = 'reniroy649@gmail.com';
-
-    form.addEventListener('submit', (e) => {
-        e.preventDefault();
-
-        if (!form.checkValidity()) {
-            form.reportValidity();
-            return;
-        }
-
-        const name = form.formName.value.trim();
-        const email = form.formEmail.value.trim();
-        const subject = form.formSubject.value.trim();
-        const message = form.formMessage.value.trim();
-
-        const body = `${message}\n\n— ${name}\n${email}`;
-        window.location.href =
-            `mailto:${RECIPIENT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-
-        if (note) {
-            note.textContent = 'Your email app should open with the message ready. If it didn’t, email reniroy649@gmail.com directly.';
-            note.classList.add('is-success');
-            setTimeout(() => {
-                note.textContent = defaultNote;
-                note.classList.remove('is-success');
-            }, 8000);
-        }
-    });
 }
 
 function initScrollTop() {
