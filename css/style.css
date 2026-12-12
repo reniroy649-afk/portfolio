@@ -1528,7 +1528,7 @@ ul {
 }
 
 /* One row of five on wide screens; the email card gets extra room */
-@media (min-width: 1500px) {
+@media (min-width: 1760px) {
     .contact-methods {
         display: grid;
         grid-template-columns: 1.3fr 1fr 1fr 1fr 1.2fr;
@@ -2738,4 +2738,218 @@ a.contact-method:hover .contact-method-arrow {
     .reveal:not(.active) {
         opacity: 1;
     }
+}
+
+/* ==========================================================================
+   GRADIENT LAYER
+   Soft blue → indigo → lavender refinement on top of the light theme.
+   Only colour, background and border treatments live here; layout and
+   spacing stay with the rules above.
+   ========================================================================== */
+:root {
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-ring: rgba(37, 99, 235, 0.2);
+    --indigo: #6366f1;
+    --lavender: #8b5cf6;
+
+    --grad-main: linear-gradient(135deg, #2563eb 0%, #6366f1 55%, #8b5cf6 100%);
+    --grad-btn: linear-gradient(120deg, #2563eb 0%, #4f46e5 50%, #6d28d9 100%);
+    --grad-soft: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 50%, #ffffff 100%);
+    --grad-hero: linear-gradient(120deg, #f8faff 0%, #eef4ff 50%, #f5f3ff 100%);
+    --grad-card: linear-gradient(135deg, #dbeafe, #ede9fe);
+    --grad-line: linear-gradient(135deg, rgba(37, 99, 235, 0.55), rgba(139, 92, 246, 0.55));
+
+    --shadow-blue: 0 8px 20px -8px rgba(79, 70, 229, 0.5);
+    --shadow-glow: 0 14px 30px -12px rgba(79, 70, 229, 0.45);
+}
+
+/* ---------- Gradient text for highlighted heading words ---------- */
+.accent,
+.about-highlight strong {
+    background: var(--grad-main);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+/* A block-level line would stretch the gradient past the words */
+.hero-title .title-line.accent {
+    width: fit-content;
+}
+
+.about-point i,
+.timeline-company i {
+    background: var(--grad-main);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.eyebrow::before,
+.nav-link::after,
+.scroll-progress {
+    background: var(--grad-main);
+}
+
+.logo-mark {
+    background: var(--grad-main);
+}
+
+/* ---------- Icon containers ---------- */
+.icon-box,
+.skill-group-head .icon-box {
+    background: var(--grad-card);
+    border: 1px solid rgba(99, 102, 241, 0.14);
+    color: #3b4fe0;
+}
+
+/* ---------- Buttons ---------- */
+.btn-primary {
+    background-image: var(--grad-btn);
+    background-color: var(--primary);
+    background-size: 200% 100%;
+    background-position: 0% 0;
+    box-shadow: var(--shadow-blue);
+    transition: background-position 0.45s var(--ease), box-shadow var(--t-fast), transform var(--t-fast);
+}
+
+.btn-primary:hover {
+    background-color: var(--primary);
+    background-position: 100% 0;
+    box-shadow: var(--shadow-glow);
+    transform: translateY(-2px);
+}
+
+.btn-outline {
+    border-color: rgba(37, 99, 235, 0.28);
+}
+
+.btn-outline:hover {
+    background: #f8faff;
+    border-color: var(--primary);
+    box-shadow: var(--shadow-sm);
+    transform: translateY(-2px);
+}
+
+.filter-btn.active {
+    background: var(--grad-btn);
+    box-shadow: var(--shadow-blue);
+}
+
+.chip:not(.chip-muted) {
+    background: linear-gradient(135deg, #eff6ff, #f3f0ff);
+    color: #3b4fe0;
+    border-color: rgba(99, 102, 241, 0.2);
+}
+
+/* ---------- Section backgrounds ---------- */
+.section-alt {
+    background: linear-gradient(135deg, #f5f9ff 0%, #f8f7ff 55%, #ffffff 100%);
+}
+
+/* Contact: the one fully tinted band, with a glow behind the heading */
+.section-soft {
+    position: relative;
+    background:
+        radial-gradient(700px 320px at 50% 18%, rgba(99, 102, 241, 0.16), transparent 70%),
+        radial-gradient(520px 320px at 0% 100%, rgba(59, 130, 246, 0.12), transparent 70%),
+        radial-gradient(520px 320px at 100% 100%, rgba(139, 92, 246, 0.12), transparent 70%),
+        linear-gradient(135deg, #eaf2ff 0%, #f1eeff 55%, #faf8ff 100%);
+}
+
+/* ---------- Hero ---------- */
+.hero {
+    background:
+        radial-gradient(560px 420px at 0% 0%, rgba(59, 130, 246, 0.1), transparent 70%),
+        radial-gradient(620px 460px at 100% 100%, rgba(139, 92, 246, 0.1), transparent 70%),
+        var(--grad-hero);
+}
+
+.hero-visual {
+    isolation: isolate;
+}
+
+/* Soft glow behind the portrait */
+.hero-visual::before {
+    content: '';
+    position: absolute;
+    inset: -12% -16%;
+    z-index: -1;
+    background:
+        radial-gradient(closest-side at 62% 40%, rgba(99, 102, 241, 0.22), transparent),
+        radial-gradient(closest-side at 35% 70%, rgba(59, 130, 246, 0.18), transparent);
+    pointer-events: none;
+}
+
+/* Gradient hairline around the portrait */
+.portrait-frame {
+    border: 1px solid transparent;
+    background:
+        linear-gradient(160deg, #ffffff 0%, #f6f5ff 100%) padding-box,
+        var(--grad-line) border-box;
+    box-shadow: var(--shadow-lg), 0 40px 80px -40px rgba(99, 102, 241, 0.45);
+}
+
+.portrait-frame::before {
+    background: var(--grad-card);
+}
+
+/* ---------- About ---------- */
+.profile-card::before {
+    background: linear-gradient(135deg, #dbeafe 0%, #e7e5ff 55%, #f3eeff 100%);
+}
+
+/* ---------- Cards: gradient border fades in on hover ----------
+   The gradient sits under a normal border; turning the border transparent
+   on hover reveals it, so it can transition smoothly. */
+.expertise-card,
+.work-card,
+.timeline-card,
+a.contact-method {
+    border-color: var(--border);
+    background:
+        linear-gradient(var(--card), var(--card)) padding-box,
+        var(--grad-line) border-box;
+    transition: border-color var(--t-normal), box-shadow var(--t-normal), transform var(--t-normal);
+}
+
+.expertise-card:hover,
+.work-card:hover,
+.work-card:focus-visible,
+.timeline-card:hover,
+a.contact-method:hover {
+    border-color: transparent;
+    box-shadow: var(--shadow-lg);
+}
+
+.expertise-card:hover,
+.timeline-card:hover {
+    transform: translateY(-4px);
+}
+
+/* ---------- Works ---------- */
+.work-media {
+    background: linear-gradient(160deg, #eef4ff 0%, #f3f0ff 100%);
+}
+
+/* ---------- Skills ---------- */
+.skill-group {
+    background: linear-gradient(160deg, #f7faff 0%, #faf8ff 100%);
+}
+
+/* ---------- Timeline ---------- */
+.timeline::before {
+    background: linear-gradient(180deg, #2563eb 0%, #8b5cf6 45%, var(--border) 100%);
+}
+
+.timeline-dot {
+    border: 0;
+    background:
+        radial-gradient(circle, #ffffff 0 3.5px, transparent 4px),
+        var(--grad-main);
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.14);
 }
