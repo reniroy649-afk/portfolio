@@ -1070,7 +1070,7 @@ ul {
 
 .portfolio-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 24px;
     transition: opacity 0.18s ease, transform 0.18s ease;
 }
@@ -1090,8 +1090,6 @@ ul {
     box-shadow: var(--shadow-xs);
     cursor: pointer;
     text-align: left;
-    animation: cardIn 0.5s var(--ease) both;
-    animation-delay: calc(var(--i, 0) * 70ms);
     transition: box-shadow var(--t-normal), border-color var(--t-normal), transform var(--t-normal);
 }
 
@@ -2349,20 +2347,62 @@ a.contact-method:hover .contact-method-arrow {
 /* --------------------------------------------------------------------------
    Scroll reveal
    -------------------------------------------------------------------------- */
-.reveal {
+/* Elements wait hidden until they scroll into view, then play a one-shot
+   entrance. Animations (not transitions) keep hover effects instant. */
+.reveal:not(.active) {
     opacity: 0;
-    transform: translateY(18px);
-    transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
 }
 
 .reveal.active {
-    opacity: 1;
-    transform: none;
+    animation: reveal-up 1.4s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards;
 }
 
-.no-js .reveal {
+.reveal-left.active {
+    animation-name: reveal-left;
+}
+
+.reveal-right.active {
+    animation-name: reveal-right;
+}
+
+@keyframes reveal-up {
+    from { opacity: 0; transform: translateY(32px); }
+}
+
+@keyframes reveal-left {
+    from { opacity: 0; transform: translateX(-40px); }
+}
+
+@keyframes reveal-right {
+    from { opacity: 0; transform: translateX(40px); }
+}
+
+/* Project images wipe upward into view just after their card arrives */
+.work-card.reveal.active .work-media-inner {
+    animation: reveal-wipe 1.6s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--d, 0ms) + 300ms) backwards;
+}
+
+@keyframes reveal-wipe {
+    from { clip-path: inset(100% 0 0 0 round 12px); }
+    to { clip-path: inset(0 0 0 0 round 12px); }
+}
+
+/* Reading progress bar */
+.scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1200;
+    height: 3px;
+    background: linear-gradient(90deg, var(--primary), #5b8cff);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    pointer-events: none;
+}
+
+.no-js .reveal:not(.active) {
     opacity: 1;
-    transform: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -2443,7 +2483,8 @@ a.contact-method:hover .contact-method-arrow {
         padding: 28px;
     }
 
-    .skills-grid {
+    .skills-grid,
+    .portfolio-grid {
         grid-template-columns: repeat(2, 1fr);
     }
 
@@ -2689,12 +2730,12 @@ a.contact-method:hover .contact-method-arrow {
     *::before,
     *::after {
         animation-duration: 0.01ms !important;
+        animation-delay: 0s !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
 
-    .reveal {
+    .reveal:not(.active) {
         opacity: 1;
-        transform: none;
     }
 }

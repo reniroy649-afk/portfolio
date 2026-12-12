@@ -103,11 +103,11 @@ function isMotionProject(project) {
     return project.category === 'motion' || project.isMotionShowcase;
 }
 
-function cardLayout(index, total) {
-    // Pattern: wide, two cards, wide (reversed), two cards ...
-    if (total === 1) return { featured: true, reversed: false };
-    const featured = index % 3 === 0 && !(index === total - 1 && total % 3 === 2);
-    return { featured, reversed: featured && (index / 3) % 2 === 1 };
+function cardLayout(index, total, filter) {
+    // All projects: the first one is a wide featured card, the rest sit three to a row.
+    // A filter that leaves a single project shows it wide too.
+    const featured = total === 1 || (filter === 'all' && index === 0);
+    return { featured, reversed: false };
 }
 
 /* Secondary badge, hidden when it just repeats the category */
@@ -128,7 +128,7 @@ function renderPortfolioCards(filter = 'all') {
 
     projects.forEach((project, index) => {
         const motion = isMotionProject(project);
-        const { featured, reversed } = cardLayout(index, projects.length);
+        const { featured, reversed } = cardLayout(index, projects.length, filter);
 
         const badge = badgeChip(project);
 
@@ -148,8 +148,9 @@ function renderPortfolioCards(filter = 'all') {
             : '';
 
         const card = document.createElement('article');
-        card.className = `work-card${featured ? ' is-featured' : ''}${reversed ? ' is-reversed' : ''}`;
-        card.style.setProperty('--i', index);
+        card.className = `work-card reveal${featured ? ' is-featured' : ''}${reversed ? ' is-reversed' : ''}`;
+        // Cards in the same row arrive one after another
+        card.style.setProperty('--d', `${featured ? 0 : ((index - (filter === 'all' ? 1 : 0)) % 3) * 220}ms`);
         card.dataset.id = project.id;
         card.tabIndex = 0;
         card.setAttribute('role', 'button');
@@ -189,6 +190,7 @@ function renderPortfolioCards(filter = 'all') {
         });
 
         grid.appendChild(card);
+        observeReveal(card);
     });
 }
 
@@ -506,23 +508,57 @@ function initSkillsFilter() {
 /* --------------------------------------------------------------------------
    Scroll reveal
    -------------------------------------------------------------------------- */
-function initScrollReveal() {
-    const elements = document.querySelectorAll('.reveal');
-    if (!('IntersectionObserver' in window) || prefersReducedMotion) {
-        elements.forEach(el => el.classList.add('active'));
+let revealObserver = null;
+
+/* Adds an element to the scroll-reveal observer (or shows it at once) */
+function observeReveal(el) {
+    if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+        el.classList.add('active');
         return;
     }
+    if (!revealObserver) {
+        revealObserver = new IntersectionObserver((entries, obs) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    obs.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.2, rootMargin: '0px 0px -80px 0px' });
+    }
+    revealObserver.observe(el);
+}
 
-    const observer = new IntersectionObserver((entries, obs) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('active');
-                obs.unobserve(entry.target);
-            }
+function initScrollReveal() {
+    // Children of [data-stagger] containers reveal one after another
+    document.querySelectorAll('[data-stagger]').forEach(group => {
+        [...group.children].forEach((child, i) => {
+            child.classList.add('reveal');
+            child.style.setProperty('--d', `${Math.min(i, 6) * 200}ms`);
         });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    });
 
-    elements.forEach(el => observer.observe(el));
+    document.querySelectorAll('.reveal').forEach(observeReveal);
+    initScrollProgress();
+}
+
+/* Thin progress bar showing how far down the page the visitor is */
+function initScrollProgress() {
+    const bar = document.querySelector('.scroll-progress');
+    if (!bar) return;
+    let ticking = false;
+    const update = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.transform = `scaleX(${max > 0 ? window.scrollY / max : 0})`;
+        ticking = false;
+    };
+    window.addEventListener('scroll', () => {
+        if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(update);
+        }
+    }, { passive: true });
+    update();
 }
 
 function initScrollTop() {
